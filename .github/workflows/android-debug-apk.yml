@@ -1,0 +1,115 @@
+
+name: Build NIFTY Live Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+  pull_request:
+    branches:
+      - main
+      - master
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build NIFTY Live APK
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Download repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Run backend tests and verify every Android mirror before building.
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+
+      - name: Run Python test suite
+        run: python -m pytest -q
+
+      - name: Verify dashboard and Python source parity
+        run: sh android-app/verify-dashboard-parity.sh
+
+      # 3. Configure Java 17
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # 4. Verify Android SDK
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          test -d "$ANDROID_HOME/platform-tools"
+          test -d "$ANDROID_HOME/platforms"
+          test -d "$ANDROID_HOME/build-tools"
+
+      # 5. Accept Android SDK licenses
+      - name: Accept Android SDK licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      # 6. Configure Gradle
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # 7. Clean previous build
+      - name: Clean Gradle build
+        working-directory: android-app
+        run: gradle --no-daemon clean
+
+      # 8. Verify AppCompat dependency
+      - name: Verify AppCompat dependency
+        working-directory: android-app
+        run: |
+          gradle --no-daemon :app:dependencyInsight \
+            --dependency androidx.appcompat:appcompat \
+            --configuration debugRuntimeClasspath
+
+      # 9. Build APK
+      - name: Build Debug APK
+        working-directory: android-app
+        run: |
+          gradle --no-daemon --stacktrace assembleDebug
+
+      # 10. Verify generated APK
+      - name: Verify APK
+        run: |
+          APK_PATH="android-app/app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK_PATH" ]; then
+            echo "ERROR: APK was not generated!"
+            exit 1
+          fi
+
+          echo "APK successfully generated:"
+          ls -lh "$APK_PATH"
+
+      # 11. Upload APK as artifact
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NIFTY-Live-Android-APK
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
