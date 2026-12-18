@@ -1,0 +1,29 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.cxx/
+.externalNativeBuild/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local credentials and runtime data
+credentials.json
+.env
+*.log
+data/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+
+# Independent AI intelligence history (runtime database)
+intelligence_database/
+# New daily AI forecast history and learned model state
+daily_ai_database/
