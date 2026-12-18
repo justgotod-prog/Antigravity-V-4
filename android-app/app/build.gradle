@@ -1,0 +1,55 @@
+
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+android {
+    namespace 'com.example.niftylive'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.example.niftylive'
+        minSdk 24
+        targetSdk 35
+        versionCode 3
+        versionName '2.1'
+
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+        }
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version '3.11'
+
+        pip {
+            install 'Flask==3.0.3'
+            install 'Flask-SocketIO==5.3.6'
+            install 'requests==2.32.3'
+            install 'websocket-client==1.8.0'
+            install 'protobuf==5.29.5'
+            install 'simple-websocket==1.1.0'
+            install 'tzdata'
+        }
+    }
+}
+
+// Kotlin dependency compatibility
+configurations.configureEach {
+    resolutionStrategy {
+        force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+}
